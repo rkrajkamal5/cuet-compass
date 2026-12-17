@@ -21,7 +21,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT) || 3000,
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin: process.env.CORS_ORIGIN || process.env.RENDER_EXTERNAL_URL || '*',
   dbClient: (process.env.DB_CLIENT || 'sqlite').toLowerCase(),
   sqlitePath: path.resolve(ROOT_DIR, process.env.SQLITE_PATH || './database/data/cuet_compass.sqlite'),
   databaseUrl: process.env.DATABASE_URL || '',

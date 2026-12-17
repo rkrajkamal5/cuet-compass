@@ -1,4 +1,11 @@
 import { queryAll, queryOne } from '../../database/db.js';
+import {
+  calibrateScoreComparison,
+  computeExpectedCutoff,
+  UNAVAILABLE_CUTOFF_MESSAGE
+} from './calibration.js';
+
+export { computeExpectedCutoff };
 
 function safeJsonParse(raw, fallback) {
   if (!raw) return fallback;
@@ -8,34 +15,6 @@ function safeJsonParse(raw, fallback) {
   } catch {
     return fallback;
   }
-}
-
-export function computeExpectedCutoff(cutoffsForCourse) {
-  // Compute an estimated next-cycle expected cutoff ONLY when >= 2 distinct years of numeric cutoff data exist.
-  const byYear = new Map();
-  for (const row of cutoffsForCourse) {
-    if (row.cutoff_score === null || row.cutoff_score === undefined) continue;
-    const yr = Number(row.year);
-    const val = Number(row.cutoff_score);
-    if (!Number.isFinite(yr) || !Number.isFinite(val)) continue;
-    if (!byYear.has(yr) || val > byYear.get(yr)) {
-      byYear.set(yr, val);
-    }
-  }
-  const years = [...byYear.keys()].sort((a, b) => a - b);
-  if (years.length < 2) {
-    return null;
-  }
-  const latestYr = years[years.length - 1];
-  const prevYr = years[years.length - 2];
-  const delta = byYear.get(latestYr) - byYear.get(prevYr);
-  // Bounded damped trend projection (clamped to +/- 15 marks so historical anomalies don't skew wildly)
-  const boundedShift = Math.max(-15, Math.min(15, Math.round(delta * 0.5)));
-  return {
-    value: Math.round(byYear.get(latestYr) + boundedShift),
-    methodology: `Estimated using ${years.length}-year historical trend (${prevYr}–${latestYr}); not an official university prediction.`,
-    data_status: 'estimated'
-  };
 }
 
 export async function getMetaData() {
@@ -49,7 +28,8 @@ export async function getMetaData() {
         (SELECT COUNT(*) FROM colleges) AS total_colleges,
         (SELECT COUNT(DISTINCT state_id) FROM colleges) AS covered_states,
         (SELECT COUNT(*) FROM courses) AS total_courses,
-        (SELECT COUNT(*) FROM cutoffs) AS total_cutoffs,
+        (SELECT COUNT(*) FROM cutoffs WHERE cutoff_score IS NOT NULL) AS total_cutoffs,
+        (SELECT COUNT(DISTINCT college_id) FROM cutoffs WHERE cutoff_score IS NOT NULL) AS colleges_with_cutoffs,
         (SELECT COUNT(*) FROM data_sources) AS total_sources
     `)
   ]);
@@ -65,6 +45,7 @@ export async function getMetaData() {
       total_states_uts: states.length,
       total_courses: Number(stats?.total_courses || 0),
       total_cutoffs: Number(stats?.total_cutoffs || 0),
+      colleges_with_cutoffs: Number(stats?.colleges_with_cutoffs || 0),
       total_sources: Number(stats?.total_sources || 0)
     }
   };
@@ -74,6 +55,7 @@ export async function searchColleges(filters = {}) {
   const where = [];
   const params = [];
 
+  // STAGE 1: College Eligibility & Discovery Filters (never require cutoffs unless explicitly requested)
   if (filters.q) {
     const like = `%${filters.q.trim()}%`;
     where.push(
@@ -107,14 +89,14 @@ export async function searchColleges(filters = {}) {
     params.push(filters.admission_availability.trim());
   }
 
-  if (filters.course) {
+  const courseVal = filters.course ? filters.course.trim() : '';
+  if (courseVal) {
     where.push(`EXISTS (
       SELECT 1 FROM college_courses cc
       JOIN courses cr ON cr.id = cc.course_id
       WHERE cc.college_id = c.id
         AND (LOWER(cr.code) = LOWER(?) OR LOWER(cr.short_name) = LOWER(?) OR LOWER(cc.program_title) LIKE LOWER(?))
     )`);
-    const courseVal = filters.course.trim();
     params.push(courseVal, courseVal, `%${courseVal}%`);
   }
 
@@ -129,37 +111,58 @@ export async function searchColleges(filters = {}) {
     params.push(maxFee);
   }
 
-  if (filters.score !== undefined && filters.score !== '' && Number.isFinite(Number(filters.score))) {
-    const score = Number(filters.score);
+  const cutoffAvailable = (filters.cutoff_available || 'all').toLowerCase();
+  if (cutoffAvailable === 'yes') {
     where.push(`EXISTS (
       SELECT 1 FROM college_courses cc
       JOIN cutoffs ct ON ct.college_course_id = cc.id
-      WHERE cc.college_id = c.id
-        AND ct.cutoff_score IS NOT NULL
-        AND ct.cutoff_score <= ?
+      WHERE cc.college_id = c.id AND ct.cutoff_score IS NOT NULL
     )`);
-    params.push(score);
+  } else if (cutoffAvailable === 'no') {
+    where.push(`NOT EXISTS (
+      SELECT 1 FROM college_courses cc
+      JOIN cutoffs ct ON ct.college_course_id = cc.id
+      WHERE cc.college_id = c.id AND ct.cutoff_score IS NOT NULL
+    )`);
+  }
+
+  if (filters.category && filters.category !== 'ALL' && cutoffAvailable === 'yes') {
+    where.push(`EXISTS (
+      SELECT 1 FROM college_courses cc
+      JOIN cutoffs ct ON ct.college_course_id = cc.id
+      WHERE cc.college_id = c.id AND LOWER(ct.category) = LOWER(?) AND ct.cutoff_score IS NOT NULL
+    )`);
+    params.push(filters.category.trim());
+  }
+
+  if (filters.max_cutoff !== undefined && filters.max_cutoff !== '' && Number.isFinite(Number(filters.max_cutoff))) {
+    where.push(`EXISTS (
+      SELECT 1 FROM college_courses cc
+      JOIN cutoffs ct ON ct.college_course_id = cc.id
+      WHERE cc.college_id = c.id AND ct.cutoff_score IS NOT NULL AND ct.cutoff_score <= ?
+    )`);
+    params.push(Number(filters.max_cutoff));
+  }
+
+  if (filters.min_cutoff !== undefined && filters.min_cutoff !== '' && Number.isFinite(Number(filters.min_cutoff))) {
+    where.push(`EXISTS (
+      SELECT 1 FROM college_courses cc
+      JOIN cutoffs ct ON ct.college_course_id = cc.id
+      WHERE cc.college_id = c.id AND ct.cutoff_score IS NOT NULL AND ct.cutoff_score >= ?
+    )`);
+    params.push(Number(filters.min_cutoff));
   }
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-
-  const courseSubqueryFilter = filters.course
-    ? `AND (LOWER(cr2.code) = LOWER('${filters.course.trim().replace(/'/g, "''")}') OR LOWER(cr2.short_name) = LOWER('${filters.course.trim().replace(/'/g, "''")}'))`
+  const safeCourseLiteral = courseVal.replace(/'/g, "''");
+  const courseSubqueryFilter = courseVal
+    ? `AND (LOWER(cr2.code) = LOWER('${safeCourseLiteral}') OR LOWER(cr2.short_name) = LOWER('${safeCourseLiteral}'))`
     : '';
 
-  const sortMap = {
-    name_asc: 'name ASC',
-    name_desc: 'name DESC',
-    fees_asc: 'CASE WHEN min_annual_fee IS NULL THEN 1 ELSE 0 END, min_annual_fee ASC, name ASC',
-    cutoff_desc: 'CASE WHEN max_cutoff IS NULL THEN 1 ELSE 0 END, max_cutoff DESC, name ASC',
-    cutoff_asc: 'CASE WHEN min_cutoff IS NULL THEN 1 ELSE 0 END, min_cutoff ASC, name ASC',
-    type_asc: 'institution_type ASC, name ASC'
-  };
-
-  const orderBy = sortMap[filters.sort] || sortMap.name_asc;
-  const page = Math.max(1, Number(filters.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 24));
-  const offset = (page - 1) * limit;
+  const categoryVal = filters.category ? filters.category.trim().toUpperCase() : '';
+  const safeCatLiteral = categoryVal.replace(/'/g, "''");
+  const catSubqueryFilter =
+    categoryVal && categoryVal !== 'ALL' ? `AND UPPER(ct2.category) = UPPER('${safeCatLiteral}')` : '';
 
   const baseSelect = `
     SELECT
@@ -184,28 +187,165 @@ export async function searchColleges(filters = {}) {
         FROM cutoffs ct2
         JOIN college_courses cc2 ON cc2.id = ct2.college_course_id
         JOIN courses cr2 ON cr2.id = cc2.course_id
-        WHERE cc2.college_id = c.id AND ct2.cutoff_score IS NOT NULL ${courseSubqueryFilter}
+        WHERE cc2.college_id = c.id AND ct2.cutoff_score IS NOT NULL ${courseSubqueryFilter} ${catSubqueryFilter}
       ) AS min_cutoff,
       (
         SELECT MAX(ct2.cutoff_score)
         FROM cutoffs ct2
         JOIN college_courses cc2 ON cc2.id = ct2.college_course_id
         JOIN courses cr2 ON cr2.id = cc2.course_id
+        WHERE cc2.college_id = c.id AND ct2.cutoff_score IS NOT NULL ${courseSubqueryFilter} ${catSubqueryFilter}
+      ) AS max_cutoff,
+      (
+        SELECT COUNT(*)
+        FROM cutoffs ct2
+        JOIN college_courses cc2 ON cc2.id = ct2.college_course_id
+        JOIN courses cr2 ON cr2.id = cc2.course_id
         WHERE cc2.college_id = c.id AND ct2.cutoff_score IS NOT NULL ${courseSubqueryFilter}
-      ) AS max_cutoff
+      ) AS cutoff_record_count,
+      (
+        SELECT COUNT(*)
+        FROM cutoffs ct2
+        JOIN college_courses cc2 ON cc2.id = ct2.college_course_id
+        JOIN courses cr2 ON cr2.id = cc2.course_id
+        WHERE cc2.college_id = c.id AND ct2.cutoff_score IS NOT NULL
+          AND (ct2.data_status = 'official' OR ct2.verification_status = 'verified')
+          ${courseSubqueryFilter}
+      ) AS verified_cutoff_count
     FROM colleges c
     JOIN states_uts s ON s.id = c.state_id
     ${whereClause}
   `;
 
-  const countRow = await queryOne(`SELECT COUNT(*) AS total FROM colleges c JOIN states_uts s ON s.id = c.state_id ${whereClause}`, params);
-  const rows = await queryAll(
-    `SELECT * FROM (${baseSelect}) AS college_results ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
-  );
+  // Fetch all Stage-1 matching colleges (small dataset <= ~500, enables accurate two-stage calibration & summary counts)
+  const allRows = await queryAll(`SELECT * FROM (${baseSelect}) AS college_results ORDER BY name ASC`, params);
 
-  const collegeIds = rows.map((r) => r.id);
-  let coursesByCollege = new Map();
+  const hasScore = filters.score !== undefined && filters.score !== '' && Number.isFinite(Number(filters.score));
+  const studentScore = hasScore ? Number(filters.score) : null;
+  const studentScale =
+    filters.score_scale !== undefined && filters.score_scale !== '' && Number.isFinite(Number(filters.score_scale))
+      ? Number(filters.score_scale)
+      : 800;
+
+  let cutoffRowsByCollege = new Map();
+  if (allRows.length > 0) {
+    const ids = allRows.map((r) => r.id);
+    const ph = ids.map(() => '?').join(',');
+    const cutoffs = await queryAll(
+      `SELECT ct.*, cc.college_id, cr.code AS course_code, cr.short_name AS course_short_name
+       FROM cutoffs ct
+       JOIN college_courses cc ON cc.id = ct.college_course_id
+       JOIN courses cr ON cr.id = cc.course_id
+       WHERE cc.college_id IN (${ph}) AND ct.cutoff_score IS NOT NULL
+       ORDER BY ct.year DESC, ct.cutoff_score ASC`,
+      ids
+    );
+    for (const ct of cutoffs) {
+      if (courseVal && ct.course_code.toLowerCase() !== courseVal.toLowerCase() && ct.course_short_name.toLowerCase() !== courseVal.toLowerCase()) {
+        continue;
+      }
+      if (!cutoffRowsByCollege.has(ct.college_id)) {
+        cutoffRowsByCollege.set(ct.college_id, []);
+      }
+      cutoffRowsByCollege.get(ct.college_id).push(ct);
+    }
+  }
+
+  let withVerifiedCutoff = 0;
+  let withEstimatedSuitability = 0;
+  let withoutCutoffData = 0;
+
+  const enriched = allRows.map((row) => {
+    const cRows = cutoffRowsByCollege.get(row.id) || [];
+    const verifiedRows = cRows.filter((r) => r.data_status === 'official' || r.verification_status === 'verified');
+    let cutoffGroup = 'cutoff_unavailable';
+    if (verifiedRows.length > 0) {
+      cutoffGroup = 'historical_cutoff_available';
+      withVerifiedCutoff++;
+    } else if (cRows.length > 0) {
+      cutoffGroup = 'estimated_suitability';
+      withEstimatedSuitability++;
+    } else {
+      withoutCutoffData++;
+    }
+
+    let scoreMatch = null;
+    if (hasScore && cRows.length > 0) {
+      const catMatches = categoryVal ? cRows.filter((r) => r.category.toUpperCase() === categoryVal) : [];
+      const chosen = catMatches.length > 0 ? catMatches[0] : cRows[0];
+      const cal = calibrateScoreComparison(studentScore, studentScale, chosen);
+      scoreMatch = {
+        ...cal,
+        year: chosen.year,
+        academic_year: chosen.academic_year,
+        category_used: chosen.category,
+        round_name: chosen.round_name,
+        scoring_methodology: chosen.scoring_methodology,
+        data_status: chosen.data_status
+      };
+    }
+
+    return {
+      ...row,
+      cutoff_group: cutoffGroup,
+      cutoff_message:
+        cutoffGroup === 'cutoff_unavailable' ? UNAVAILABLE_CUTOFF_MESSAGE : null,
+      score_match: scoreMatch
+    };
+  });
+
+  // Sort Stage 2 results cleanly
+  const sortKey = filters.sort || (hasScore ? 'score_suitability' : 'name_asc');
+  enriched.sort((a, b) => {
+    if (sortKey === 'score_suitability' && hasScore) {
+      const rank = (item) => {
+        if (!item.score_match) return 4;
+        if (item.score_match.tier === 'Safer Options') return 1;
+        if (item.score_match.tier === 'Possible Options') return 2;
+        return 3;
+      };
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (a.score_match && b.score_match) {
+        return b.score_match.percent_difference - a.score_match.percent_difference;
+      }
+      return a.name.localeCompare(b.name);
+    }
+    if (sortKey === 'fees_asc') {
+      if (a.min_annual_fee == null && b.min_annual_fee == null) return a.name.localeCompare(b.name);
+      if (a.min_annual_fee == null) return 1;
+      if (b.min_annual_fee == null) return -1;
+      return a.min_annual_fee - b.min_annual_fee || a.name.localeCompare(b.name);
+    }
+    if (sortKey === 'cutoff_desc') {
+      if (a.max_cutoff == null && b.max_cutoff == null) return a.name.localeCompare(b.name);
+      if (a.max_cutoff == null) return 1;
+      if (b.max_cutoff == null) return -1;
+      return b.max_cutoff - a.max_cutoff || a.name.localeCompare(b.name);
+    }
+    if (sortKey === 'cutoff_asc') {
+      if (a.min_cutoff == null && b.min_cutoff == null) return a.name.localeCompare(b.name);
+      if (a.min_cutoff == null) return 1;
+      if (b.min_cutoff == null) return -1;
+      return a.min_cutoff - b.min_cutoff || a.name.localeCompare(b.name);
+    }
+    if (sortKey === 'type_asc') {
+      return a.institution_type.localeCompare(b.institution_type) || a.name.localeCompare(b.name);
+    }
+    if (sortKey === 'name_desc') {
+      return b.name.localeCompare(a.name);
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  const page = Math.max(1, Number(filters.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 24));
+  const offset = (page - 1) * limit;
+  const pagedRows = enriched.slice(offset, offset + limit);
+
+  const collegeIds = pagedRows.map((r) => r.id);
+  const coursesByCollege = new Map();
   if (collegeIds.length > 0) {
     const placeholders = collegeIds.map(() => '?').join(',');
     const courseRows = await queryAll(
@@ -225,18 +365,24 @@ export async function searchColleges(filters = {}) {
     }
   }
 
-  const items = rows.map((row) => ({
+  const items = pagedRows.map((row) => ({
     ...row,
     courses: coursesByCollege.get(row.id) || []
   }));
 
   return {
     items,
+    summary: {
+      total_matching: enriched.length,
+      with_verified_cutoff: withVerifiedCutoff,
+      with_estimated_suitability: withEstimatedSuitability,
+      without_cutoff_data: withoutCutoffData
+    },
     pagination: {
       page,
       limit,
-      total: Number(countRow?.total || 0),
-      total_pages: Math.ceil(Number(countRow?.total || 0) / limit) || 1
+      total: enriched.length,
+      total_pages: Math.ceil(enriched.length / limit) || 1
     }
   };
 }

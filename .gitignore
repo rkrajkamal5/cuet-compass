@@ -24,5 +24,6 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Backup of original mini project (keep locally, do not deploy)
+# Backup of original mini project & DB snapshots (keep locally, do not deploy)
 _backup_original_cuet_compass/
+database/backups/

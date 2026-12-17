@@ -68,8 +68,45 @@
             <input type="number" min="0" step="1000" id="fMaxFee" class="form-control" placeholder="e.g. 50000">
           </div>
           <div class="col-md-2">
-            <label for="fScore" class="form-label small fw-semibold">Min CUET Score</label>
-            <input type="number" min="0" max="1200" id="fScore" class="form-control" placeholder="e.g. 600">
+            <label for="fScore" class="form-label small fw-semibold">Your CUET Score</label>
+            <input type="number" min="0" max="1200" id="fScore" class="form-control" placeholder="e.g. 640">
+          </div>
+          <div class="col-md-2">
+            <label for="fScoreScale" class="form-label small fw-semibold">Your Score Scale</label>
+            <select id="fScoreScale" class="form-select">
+              <option value="800">Out of 800</option>
+              <option value="1000">Out of 1000</option>
+              <option value="650">Out of 650</option>
+              <option value="600">Out of 600</option>
+              <option value="500">Out of 500</option>
+              <option value="100">Normalized % (100)</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="fCategory" class="form-label small fw-semibold">Category</label>
+            <select id="fCategory" class="form-select">
+              <option value="UR">UR (General)</option>
+              <option value="OBC-NCL">OBC-NCL</option>
+              <option value="EWS">EWS</option>
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="fCutoffAvail" class="form-label small fw-semibold">Cutoff Data Filter</label>
+            <select id="fCutoffAvail" class="form-select">
+              <option value="all">All Colleges (Include Unavailable)</option>
+              <option value="yes">Cutoff Available Only</option>
+              <option value="no">Cutoff Data Not Available</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="fMinCutoff" class="form-label small fw-semibold">Prev Cutoff Min</label>
+            <input type="number" min="0" max="1200" id="fMinCutoff" class="form-control" placeholder="Optional">
+          </div>
+          <div class="col-md-2">
+            <label for="fMaxCutoff" class="form-label small fw-semibold">Prev Cutoff Max</label>
+            <input type="number" min="0" max="1200" id="fMaxCutoff" class="form-control" placeholder="Optional">
           </div>
           <div class="col-md-3">
             <label for="fAvail" class="form-label small fw-semibold">Admission Mode</label>
@@ -84,22 +121,31 @@
             <label for="fSort" class="form-label small fw-semibold">Sort By</label>
             <select id="fSort" class="form-select">
               <option value="name_asc">College Name (A–Z)</option>
+              <option value="score_suitability">Best Score Suitability</option>
               <option value="fees_asc">Lowest Annual Fees</option>
               <option value="cutoff_desc">Highest Cutoff</option>
               <option value="cutoff_asc">Lowest Cutoff</option>
               <option value="type_asc">University / Institution Type</option>
             </select>
           </div>
-          <div class="col-md-6 d-flex align-items-end justify-content-md-end gap-2">
+          <div class="col-md-5 d-flex align-items-end justify-content-md-end gap-2">
             <button type="button" id="resetFiltersBtn" class="btn btn-outline-secondary">Reset Filters</button>
             <button type="submit" class="btn btn-primary px-4">Apply Filters</button>
           </div>
         </form>
       </div>
 
-      <div class="d-flex justify-content-between align-items-center mb-3">
+      <!-- Cutoff Availability Summary Bar -->
+      <div class="row g-3 mb-4" id="exploreSummaryRow">
+        <div class="col-6 col-md-3"><div class="cc-stat-tile"><div class="cc-stat-value" id="sumTotal">—</div><div class="small text-muted">Total Matching Colleges</div></div></div>
+        <div class="col-6 col-md-3"><div class="cc-stat-tile"><div class="cc-stat-value text-success" id="sumVerified">—</div><div class="small text-muted">Verified Cutoff Data</div></div></div>
+        <div class="col-6 col-md-3"><div class="cc-stat-tile"><div class="cc-stat-value text-primary" id="sumEstimated">—</div><div class="small text-muted">Estimated Suitability</div></div></div>
+        <div class="col-6 col-md-3"><div class="cc-stat-tile"><div class="cc-stat-value text-secondary" id="sumUnavailable">—</div><div class="small text-muted">Cutoff Data Not Available</div></div></div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <span class="text-muted small fw-semibold" id="exploreCountLabel">Loading colleges...</span>
-        <span class="text-muted small">Click "Compare" on up to 4 colleges to compare side by side.</span>
+        <span class="text-muted small">Colleges without historical cutoffs remain visible under "Cutoff Not Available".</span>
       </div>
 
       <div class="row" id="exploreGrid"></div>

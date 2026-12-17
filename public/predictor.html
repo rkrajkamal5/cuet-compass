@@ -23,15 +23,26 @@
         <form id="predictorForm" class="row g-3 align-items-end">
           <div class="col-md-2">
             <label for="pScore" class="form-label small fw-semibold">Your CUET Score *</label>
-            <input type="number" min="0" max="1200" step="1" class="form-control" id="pScore" required placeholder="e.g. 640">
+            <input type="number" min="0" max="1200" step="0.01" class="form-control" id="pScore" required placeholder="e.g. 640">
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
+            <label for="pScale" class="form-label small fw-semibold">Your Max Scale</label>
+            <select id="pScale" class="form-select">
+              <option value="800">Out of 800</option>
+              <option value="1000">Out of 1000 (DU)</option>
+              <option value="650">Out of 650</option>
+              <option value="600">Out of 600</option>
+              <option value="500">Out of 500</option>
+              <option value="100">Normalized % (100)</option>
+            </select>
+          </div>
+          <div class="col-md-2">
             <label for="pCourse" class="form-label small fw-semibold">Preferred Course</label>
             <select id="pCourse" class="form-select">
               <option value="">All Courses</option>
             </select>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label for="pState" class="form-label small fw-semibold">Preferred State / UT</label>
             <select id="pState" class="form-select">
               <option value="">All India</option>
@@ -48,11 +59,19 @@
             </select>
           </div>
           <div class="col-md-2">
+            <label for="pCutoffAvail" class="form-label small fw-semibold">Cutoff Filter</label>
+            <select id="pCutoffAvail" class="form-select">
+              <option value="all">Show All Matching</option>
+              <option value="yes">With Cutoffs Only</option>
+              <option value="no">Unavailable Only</option>
+            </select>
+          </div>
+          <div class="col-md-3">
             <label for="pMaxFee" class="form-label small fw-semibold">Max Annual Fee (₹)</label>
             <input type="number" min="0" step="1000" class="form-control" id="pMaxFee" placeholder="Optional">
           </div>
-          <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="small text-muted">Note: Total CUET max marks depend on the university’s required subject combination (e.g., 450, 600, 650, 800, or 1000).</span>
+          <div class="col-md-9 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="small text-muted">Stage 1 matches Course/State/Fee first; Stage 2 calibrates compatible CUET scales (e.g. 800, 1000, 650, or 0–100%).</span>
             <button type="submit" class="btn btn-primary px-4">Generate Recommendations</button>
           </div>
         </form>

@@ -93,6 +93,7 @@ form.addEventListener('submit', async (e) => {
   if (course) params.set('course', course);
   if (state) params.set('state', state);
   if (scoreRaw !== '') params.set('score', scoreRaw);
+  if (category) params.set('category', category);
   params.set('limit', '12');
 
   const predictorParams = new URLSearchParams();
@@ -104,23 +105,25 @@ form.addEventListener('submit', async (e) => {
 
   try {
     const res = await apiFetch(`/api/colleges?${params.toString()}`);
-    resultsTitle.textContent = `Search Results (${res.pagination.total})`;
+    const s = res.summary || {};
+    resultsTitle.textContent = `Matching Colleges (${res.pagination.total})`;
     resultsSubtitle.textContent = [
       course ? `Course: ${course}` : 'All Courses',
       state ? `Location: ${state}` : 'All India',
-      scoreRaw ? `Score >= Cutoff check (${scoreRaw})` : 'No score filter'
+      scoreRaw ? `Score Calibrated: ${scoreRaw} (${category})` : `Category: ${category}`,
+      `Verified Cutoff: ${s.with_verified_cutoff ?? 0} | Estimated: ${s.with_estimated_suitability ?? 0} | Unavailable: ${s.without_cutoff_data ?? 0}`
     ].join(' • ');
 
     if (res.items.length === 0) {
       resultsGrid.innerHTML = `
         <div class="col-12">
           <div class="card cc-card p-4 text-center">
-            <h5 class="fw-bold mb-2">No Exact Cutoff Matches Found</h5>
+            <h5 class="fw-bold mb-2">No Matching Institutions Found</h5>
             <p class="text-muted small mb-3">
-              Try removing the score filter or opening the Score Predictor to view colleges where official cutoffs are listed as "Not Available" or Higher Competition options.
+              No listed institutions offer that exact combination of course and state yet. Try broadening your location or viewing all courses.
             </p>
             <div class="d-flex justify-content-center gap-2">
-              <a href="/predictor.html?${predictorParams.toString()}" class="btn btn-primary btn-sm">Try Score Predictor</a>
+              <a href="/predictor.html?${predictorParams.toString()}" class="btn btn-primary btn-sm">Open Score Predictor</a>
               <a href="/colleges.html?${params.toString()}" class="btn btn-outline-primary btn-sm">Explore All Filters</a>
             </div>
           </div>

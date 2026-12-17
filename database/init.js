@@ -6,6 +6,8 @@ import { execSchema, execute, queryOne } from './db.js';
 import { INDIAN_STATES_UTS } from './seed/states.js';
 import { VERIFIED_DATA_SOURCES } from './seed/sources.js';
 import { COLLEGES_SEED, COURSES_SEED } from './seed/colleges_seed.js';
+import { VERIFIED_CUTOFFS_SEED } from './seed/cutoffs_verified.js';
+import { backfillUniversityAndCutoffLinks, runSchemaMigrations } from './migrations.js';
 import { hashPassword, verifyPassword } from '../src/middleware/auth.js';
 
 export async function initializeDatabase() {
@@ -19,11 +21,15 @@ export async function initializeDatabase() {
   const schemaPath = path.join(env.rootDir, 'database', 'schemas', schemaFile);
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   await execSchema(schemaSql);
+  await runSchemaMigrations();
 
   await seedStates();
   await seedSources();
   await seedCourses();
   await seedColleges();
+  await backfillUniversityAndCutoffLinks();
+  await seedVerifiedCutoffs();
+  await backfillUniversityAndCutoffLinks();
   await bootstrapAdmin();
 }
 
@@ -242,6 +248,59 @@ async function seedColleges() {
         );
       }
     }
+  }
+}
+
+async function seedVerifiedCutoffs() {
+  for (const item of VERIFIED_CUTOFFS_SEED) {
+    const college = await queryOne('SELECT id, university_id FROM colleges WHERE slug = ?', [item.college_slug]);
+    const course = await queryOne('SELECT id FROM courses WHERE code = ?', [item.course_code]);
+    if (!college || !course) continue;
+
+    const cc = await queryOne(
+      'SELECT id FROM college_courses WHERE college_id = ? AND course_id = ?',
+      [college.id, course.id]
+    );
+    if (!cc) continue;
+
+    const existing = await queryOne(
+      `SELECT id FROM cutoffs
+       WHERE college_course_id = ? AND year = ? AND category = ? AND round_name = ?`,
+      [cc.id, item.year, item.category, item.round_name]
+    );
+    if (existing) continue;
+
+    await execute(
+      `INSERT INTO cutoffs (
+        college_course_id, university_id, college_id, course_id,
+        year, academic_year, round_name, category, cutoff_score,
+        cutoff_min, cutoff_max, max_score, subject_combination,
+        scoring_methodology, score_type, data_status, verification_status,
+        notes, source_url, last_verified_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        cc.id,
+        college.university_id || null,
+        college.id,
+        course.id,
+        item.year,
+        item.academic_year,
+        item.round_name,
+        item.category,
+        item.cutoff_score ?? null,
+        item.cutoff_min ?? null,
+        item.cutoff_max ?? null,
+        item.max_score ?? null,
+        item.subject_combination || null,
+        item.scoring_methodology || null,
+        item.score_type || 'official_merit_score',
+        item.data_status || 'official',
+        item.verification_status || 'verified',
+        item.notes || null,
+        item.source_url,
+        item.last_verified_at
+      ]
+    );
   }
 }
 

@@ -388,21 +388,55 @@ router.post('/cutoffs', async (req, res, next) => {
     if (!ccId || !year || !sourceUrl) {
       return res.status(400).json({ error: 'college_course_id, year, and source_url are required.' });
     }
+    const ccMeta = await queryOne(
+      `SELECT cc.college_id, cc.course_id, cc.required_cuet_subjects, c.university_id
+       FROM college_courses cc
+       JOIN colleges c ON c.id = cc.college_id
+       WHERE cc.id = ?`,
+      [ccId]
+    );
+    if (!ccMeta) {
+      return res.status(404).json({ error: 'College program offering not found.' });
+    }
+
     const today = new Date().toISOString().slice(0, 10);
+    const isEst = b.data_status === 'estimated';
+    const acYear = b.academic_year || `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
+    const maxScoreVal = b.max_score !== undefined && b.max_score !== '' ? Number(b.max_score) : null;
+    const method =
+      b.scoring_methodology ||
+      (maxScoreVal === 100
+        ? 'Normalized Percentage (0-100)'
+        : maxScoreVal
+          ? `Composite CUET Score (Out of ${Math.round(maxScoreVal)})`
+          : 'Reference CUET Benchmark');
+
     const resIns = await execute(
       `INSERT INTO cutoffs (
-        college_course_id, year, round_name, category, cutoff_score, max_score, percentile,
-        data_status, notes, source_url, last_verified_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        college_course_id, university_id, college_id, course_id,
+        year, academic_year, round_name, category, cutoff_score, cutoff_min, cutoff_max,
+        max_score, percentile, subject_combination, scoring_methodology, score_type,
+        data_status, verification_status, notes, source_url, last_verified_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         ccId,
+        ccMeta.university_id || null,
+        ccMeta.college_id,
+        ccMeta.course_id,
         year,
+        acYear,
         b.round_name || 'Round 1',
         b.category || 'UR',
         b.cutoff_score !== undefined && b.cutoff_score !== '' ? Number(b.cutoff_score) : null,
-        b.max_score !== undefined && b.max_score !== '' ? Number(b.max_score) : null,
+        b.cutoff_min !== undefined && b.cutoff_min !== '' ? Number(b.cutoff_min) : null,
+        b.cutoff_max !== undefined && b.cutoff_max !== '' ? Number(b.cutoff_max) : null,
+        maxScoreVal,
         b.percentile !== undefined && b.percentile !== '' ? Number(b.percentile) : null,
-        b.data_status === 'estimated' ? 'estimated' : 'official',
+        b.subject_combination || ccMeta.required_cuet_subjects || null,
+        method,
+        b.score_type || 'official_merit_score',
+        isEst ? 'estimated' : 'official',
+        b.verification_status || (isEst ? 'reference' : 'verified'),
         b.notes || null,
         sourceUrl,
         b.last_verified_at || today

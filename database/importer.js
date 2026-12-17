@@ -193,18 +193,28 @@ export async function importCollegeRecords(records, mode = 'upsert') {
 
         const cutoffScore = toNullableFloat(raw.cutoff_score);
         if (cutoffScore !== null && raw.cutoff_year) {
+          const yr = Number(raw.cutoff_year);
+          const acYr = raw.academic_year || `${yr}-${String((yr + 1) % 100).padStart(2, '0')}`;
+          const isEst = raw.cutoff_data_status === 'estimated';
           await execute(
             `INSERT INTO cutoffs (
-              college_course_id, year, round_name, category, cutoff_score, max_score, data_status, notes, source_url, last_verified_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              college_course_id, college_id, course_id, year, academic_year,
+              round_name, category, cutoff_score, max_score, scoring_methodology,
+              data_status, verification_status, notes, source_url, last_verified_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               ccRow.id,
-              Number(raw.cutoff_year),
+              collegeId,
+              courseRow.id,
+              yr,
+              acYr,
               String(raw.round_name || 'Imported Round'),
               String(raw.category || 'UR'),
               cutoffScore,
               toNullableFloat(raw.max_score),
-              raw.cutoff_data_status === 'estimated' ? 'estimated' : 'official',
+              raw.scoring_methodology || null,
+              isEst ? 'estimated' : 'official',
+              isEst ? 'reference' : 'verified',
               raw.cutoff_notes || null,
               raw.cutoff_source_url || sourceUrl,
               verifiedAt

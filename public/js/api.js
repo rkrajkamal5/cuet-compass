@@ -107,6 +107,16 @@ export function isInCompare(slugOrId) {
   return list.some((c) => c.slug === slugOrId || String(c.id) === String(slugOrId));
 }
 
+export function cutoffGroupBadge(group) {
+  if (group === 'historical_cutoff_available') {
+    return '<span class="badge badge-official rounded-pill px-2 py-1">Historical Cutoff Available</span>';
+  }
+  if (group === 'estimated_suitability') {
+    return '<span class="badge badge-estimated rounded-pill px-2 py-1">Estimated Suitability</span>';
+  }
+  return '<span class="badge badge-unavailable rounded-pill px-2 py-1">Cutoff Not Available</span>';
+}
+
 export function renderCollegeCard(college) {
   const img = college.image_url || '/images/colleges/default-campus.svg';
   const coursesText =
@@ -116,11 +126,32 @@ export function renderCollegeCard(college) {
   const cutoffText =
     college.min_cutoff !== null && college.min_cutoff !== undefined
       ? college.min_cutoff === college.max_cutoff
-        ? `${college.min_cutoff} (Ref.)`
-        : `${college.min_cutoff} – ${college.max_cutoff} (Ref.)`
+        ? `${college.min_cutoff}`
+        : `${college.min_cutoff} – ${college.max_cutoff}`
       : 'Not Available';
   const feesText = formatFeeRange(college.min_annual_fee, college.max_annual_fee);
   const selected = isInCompare(college.slug || college.id);
+
+  let scoreMatchBanner = '';
+  if (college.score_match) {
+    const m = college.score_match;
+    const tierCls =
+      m.tier === 'Safer Options'
+        ? 'bg-success-subtle text-success-emphasis border-success-subtle'
+        : m.tier === 'Possible Options'
+          ? 'bg-primary-subtle text-primary-emphasis border-primary-subtle'
+          : 'bg-warning-subtle text-warning-emphasis border-warning-subtle';
+    scoreMatchBanner = `
+      <div class="border rounded p-2 mb-2 small ${tierCls}">
+        <div class="fw-bold">${escapeHtml(m.tier)} (${escapeHtml(m.category_used)}, ${escapeHtml(m.academic_year || m.year)})</div>
+        <div class="text-muted" style="font-size:0.78rem;">${escapeHtml(m.calibration_note)}</div>
+      </div>`;
+  } else if (college.cutoff_group === 'cutoff_unavailable') {
+    scoreMatchBanner = `
+      <div class="border rounded p-2 mb-2 small bg-light text-muted" style="font-size:0.78rem;">
+        Historical CUET cutoff data is currently unavailable for this college.
+      </div>`;
+  }
 
   return `
     <div class="col-md-6 col-lg-4 mb-4">
@@ -129,12 +160,13 @@ export function renderCollegeCard(college) {
           <img src="${escapeHtml(img)}" alt="${escapeHtml(college.name)}" onerror="this.onerror=null;this.src='/images/colleges/default-campus.svg';">
         </div>
         <div class="card-body d-flex flex-column">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(college.institution_type)}</span>
-            ${dataStatusBadge(college.data_status)}
+            ${college.cutoff_group ? cutoffGroupBadge(college.cutoff_group) : dataStatusBadge(college.data_status)}
           </div>
           <h5 class="card-title fw-bold mb-1">${escapeHtml(college.name)}</h5>
           <p class="text-muted small mb-2">${escapeHtml(college.city)}, ${escapeHtml(college.state)}</p>
+          ${scoreMatchBanner}
           <div class="small mb-3">
             <div class="mb-1"><strong>Courses:</strong> ${escapeHtml(coursesText)}</div>
             <div class="mb-1"><strong>Cutoff:</strong> ${escapeHtml(cutoffText)}</div>

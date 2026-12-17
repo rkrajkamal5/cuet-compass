@@ -88,43 +88,45 @@ function renderSemesterFeesTable(course) {
 
 function renderCutoffsTable(course) {
   if (!course.cutoffs || course.cutoffs.length === 0) {
-    return `<p class="small text-muted mb-0">Official numeric cutoff data: <strong>Not Available</strong>. Check the university admission portal for round-wise cutoff lists.</p>`;
+    return `<p class="small text-muted mb-0">Historical CUET cutoff data is currently unavailable for this college. Check the university admission portal for round-wise cutoff lists.</p>`;
   }
 
   const rows = course.cutoffs
     .map(
       (ct) => `
       <tr>
-        <td>${escapeHtml(ct.year)}</td>
+        <td>${escapeHtml(ct.academic_year || ct.year)}</td>
         <td>${escapeHtml(ct.round_name)}</td>
         <td><span class="badge bg-secondary-subtle text-dark">${escapeHtml(ct.category)}</span></td>
-        <td class="fw-bold">${ct.cutoff_score !== null && ct.cutoff_score !== undefined ? escapeHtml(ct.cutoff_score) : 'Not Available'}</td>
-        <td>${ct.max_score ? escapeHtml(ct.max_score) : 'N/A'}</td>
+        <td class="fw-bold">${ct.cutoff_score !== null && ct.cutoff_score !== undefined ? escapeHtml(ct.cutoff_score) : 'Not Available'}${ct.cutoff_min && ct.cutoff_max && ct.cutoff_min !== ct.cutoff_max ? `<br><span class="text-muted fw-normal">Range: ${escapeHtml(ct.cutoff_min)}–${escapeHtml(ct.cutoff_max)}</span>` : ''}</td>
+        <td>${ct.max_score ? escapeHtml(ct.max_score) : 'N/A'}<br><span class="text-muted">${escapeHtml(ct.scoring_methodology || '')}</span></td>
+        <td>${escapeHtml(ct.subject_combination || course.required_cuet_subjects || 'Per University Bulletin')}</td>
         <td>${dataStatusBadge(ct.data_status)}</td>
         <td class="small">${ct.source_url ? `<a href="${escapeHtml(ct.source_url)}" target="_blank" rel="noopener">Source</a>` : 'N/A'}</td>
       </tr>
-      ${ct.notes ? `<tr class="table-light"><td colspan="7" class="small text-muted">${escapeHtml(ct.notes)}</td></tr>` : ''}
+      ${ct.notes ? `<tr class="table-light"><td colspan="8" class="small text-muted">${escapeHtml(ct.notes)}</td></tr>` : ''}
     `
     )
     .join('');
 
   const expectedHtml = course.expected_cutoff
     ? `<div class="alert alert-warning py-2 small mt-2 mb-0">
-         <strong>Expected Cutoff (${escapeHtml(course.expected_cutoff.value)}):</strong>
+         <strong>Estimated Expected Cutoff (${escapeHtml(course.expected_cutoff.value)}${course.expected_cutoff.max_score ? '/' + escapeHtml(course.expected_cutoff.max_score) : ''}):</strong>
          ${escapeHtml(course.expected_cutoff.methodology)}
        </div>`
-    : `<div class="small text-muted mt-2">Expected Cutoff: <strong>Not Available</strong> (requires at least 2 verified historical years).</div>`;
+    : `<div class="small text-muted mt-2">Expected Cutoff: <strong>Not Available</strong> (requires at least 2 verified compatible academic years).</div>`;
 
   return `
     <div class="table-responsive">
       <table class="table table-bordered table-sm align-middle small mb-0">
         <thead class="table-light">
           <tr>
-            <th>Year</th>
+            <th>Academic Year</th>
             <th>Round</th>
             <th>Category</th>
             <th>Cutoff Score</th>
-            <th>Scale Max</th>
+            <th>Scale &amp; Method</th>
+            <th>CUET Subjects</th>
             <th>Status</th>
             <th>Source</th>
           </tr>

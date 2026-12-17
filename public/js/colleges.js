@@ -17,6 +17,11 @@ const fields = {
   governance: document.getElementById('fGov'),
   max_fee: document.getElementById('fMaxFee'),
   score: document.getElementById('fScore'),
+  score_scale: document.getElementById('fScoreScale'),
+  category: document.getElementById('fCategory'),
+  cutoff_available: document.getElementById('fCutoffAvail'),
+  min_cutoff: document.getElementById('fMinCutoff'),
+  max_cutoff: document.getElementById('fMaxCutoff'),
   admission_availability: document.getElementById('fAvail'),
   sort: document.getElementById('fSort')
 };
@@ -65,6 +70,11 @@ async function fetchAndRender(page = 1) {
 
   try {
     const data = await apiFetch(`/api/colleges?${params.toString()}`);
+    const s = data.summary || {};
+    document.getElementById('sumTotal').textContent = String(s.total_matching ?? data.pagination.total);
+    document.getElementById('sumVerified').textContent = String(s.with_verified_cutoff ?? 0);
+    document.getElementById('sumEstimated').textContent = String(s.with_estimated_suitability ?? 0);
+    document.getElementById('sumUnavailable').textContent = String(s.without_cutoff_data ?? 0);
     countLabel.textContent = `Showing ${data.items.length} of ${data.pagination.total} matching institutions`;
 
     if (data.items.length === 0) {
@@ -73,7 +83,7 @@ async function fetchAndRender(page = 1) {
           <div class="card cc-card p-5 text-center">
             <h4 class="fw-bold mb-2">No Matching Colleges Found</h4>
             <p class="text-muted mb-3">
-              No institutions matched your combined filter criteria. Note that filtering by CUET Score or Max Annual Fee excludes institutions whose official data is marked "Not Available".
+              No institutions matched your combined filter criteria. Try changing Cutoff Data Filter to "All Colleges (Include Unavailable)" or resetting filters.
             </p>
             <div>
               <button type="button" id="emptyResetBtn" class="btn btn-primary">Reset All Filters</button>
@@ -116,7 +126,11 @@ function renderPagination(p) {
 
 function resetAll() {
   Object.values(fields).forEach((el) => {
-    el.value = el.id === 'fSort' ? 'name_asc' : '';
+    if (el.id === 'fSort') el.value = 'name_asc';
+    else if (el.id === 'fScoreScale') el.value = '800';
+    else if (el.id === 'fCategory') el.value = 'UR';
+    else if (el.id === 'fCutoffAvail') el.value = 'all';
+    else el.value = '';
   });
   fetchAndRender(1);
 }

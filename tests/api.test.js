@@ -97,7 +97,7 @@ test('GET /api/compare supports up to 4 colleges and rejects 5', async () => {
 });
 
 test('GET /api/recommend categorizes Safer, Possible, Higher Competition and validates score', async () => {
-  const res = await fetch(`${baseUrl}/api/recommend?score=640&course=BCA&state=Uttar%20Pradesh`);
+  const res = await fetch(`${baseUrl}/api/recommend?score=640&score_scale=800&course=BCA&state=Uttar%20Pradesh`);
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.ok(body.disclaimer.includes('NOT guaranteed admission predictions'));
@@ -106,6 +106,66 @@ test('GET /api/recommend categorizes Safer, Possible, Higher Competition and val
 
   const badRes = await fetch(`${baseUrl}/api/recommend?score=1500`);
   assert.equal(badRes.status, 400);
+});
+
+test('Regression: Colleges with missing cutoffs are NEVER excluded across all 8 test states', async () => {
+  const states = [
+    'Delhi',
+    'Uttar Pradesh',
+    'Bihar',
+    'Rajasthan',
+    'Maharashtra',
+    'Karnataka',
+    'Tamil Nadu',
+    'West Bengal'
+  ];
+  for (const st of states) {
+    const res = await fetch(`${baseUrl}/api/colleges?state=${encodeURIComponent(st)}&score=650&score_scale=800`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(body.items.length >= 1, `Expected >= 1 college for ${st} even with score filter`);
+    assert.ok(body.summary.total_matching >= 1);
+  }
+
+  // Explicitly check cutoff_available=yes vs cutoff_available=no
+  const yesRes = await fetch(`${baseUrl}/api/colleges?cutoff_available=yes`);
+  const yesBody = await yesRes.json();
+  assert.ok(yesBody.items.length >= 10);
+  assert.ok(yesBody.items.every((c) => c.cutoff_group !== 'cutoff_unavailable'));
+
+  const noRes = await fetch(`${baseUrl}/api/colleges?cutoff_available=no`);
+  const noBody = await noRes.json();
+  assert.ok(noBody.items.length >= 10);
+  assert.ok(noBody.items.every((c) => c.cutoff_group === 'cutoff_unavailable' && c.cutoff_message.includes('unavailable')));
+});
+
+test('Regression: Scale calibration and multi-year expected cutoff work accurately (JNU 0-100 vs 800-scale & DU 1000-scale)', async () => {
+  // JNU has 2024 & 2025 official BA Code-1 cutoffs (0-100 normalized %) -> should compute expected cutoff
+  const jnuRes = await fetch(`${baseUrl}/api/colleges/jawaharlal-nehru-university`);
+  assert.equal(jnuRes.status, 200);
+  const jnu = await jnuRes.json();
+  const ba = jnu.courses.find((c) => c.course_code === 'BA');
+  assert.ok(ba.cutoffs.length >= 10);
+  assert.ok(ba.expected_cutoff && ba.expected_cutoff.max_score === 100);
+
+  // Recommend on 800-scale (700/800 = 87.5%) vs JNU (76.5863/100) -> calibrated Safer Option!
+  const recRes = await fetch(`${baseUrl}/api/recommend?score=700&score_scale=800&course=BA&state=Delhi`);
+  assert.equal(recRes.status, 200);
+  const rec = await recRes.json();
+  const jnuMatch = rec.categories.safer.find((x) => x.slug === 'jawaharlal-nehru-university');
+  assert.ok(jnuMatch, 'JNU should be calibrated as Safer Options for 700/800 (87.5%)');
+  assert.equal(jnuMatch.scale_calibrated, true);
+  assert.equal(jnuMatch.suitability_basis, 'Historical Cutoff Available');
+
+  // SRCC (DU) uses 1000 scale (UR ~920/1000 = 92%) -> 700/800 (87.5%) is Higher Competition!
+  const duRec = await fetch(`${baseUrl}/api/recommend?score=700&score_scale=800&course=BCOM&state=Delhi`);
+  const duBody = await duRec.json();
+  const srccMatch = duBody.categories.higher_competition.find((x) => x.slug === 'srcc-delhi');
+  assert.ok(srccMatch, 'SRCC 920/1000 should be Higher Competition for 700/800 (87.5%)');
+  assert.equal(srccMatch.suitability_basis, 'Estimated Admission Suitability');
+
+  // All matching Delhi B.Com colleges without cutoffs remain in without_cutoff
+  assert.ok(duBody.categories.without_cutoff.length >= 1);
 });
 
 test('POST /api/corrections validates and stores correction', async () => {

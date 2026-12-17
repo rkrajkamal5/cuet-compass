@@ -1,0 +1,99 @@
+{
+  "audited_at": "2026-12-17T08:07:00.187Z",
+  "target": "https://cuet-compass.onrender.com",
+  "backup_file": "database\\backups\\render_postgres_backup_2026-12-17T08-06-50-548Z.json",
+  "summary": {
+    "total_colleges": 89,
+    "covered_states_uts": 36,
+    "total_program_offerings": 195,
+    "total_cutoff_rows": 4,
+    "total_fee_rows": 48,
+    "colleges_without_courses": 0,
+    "colleges_without_any_cutoff": 85,
+    "program_offerings_without_cutoff": 191,
+    "null_cutoff_score_rows": 0,
+    "single_year_cutoff_programs": 4,
+    "missing_reserved_category_cutoffs": 4
+  },
+  "current_score_filter_bug_impact_by_state_at_score_650": {
+    "Delhi": 0,
+    "Uttar Pradesh": 3,
+    "Bihar": 0,
+    "Rajasthan": 0,
+    "Maharashtra": 0,
+    "Karnataka": 0,
+    "Tamil Nadu": 0,
+    "West Bengal": 0
+  },
+  "colleges_without_courses": [],
+  "missing_category_cutoffs": [
+    {
+      "college": "Banaras Hindu University (BHU)",
+      "program": "BCA / Computer Applications (Vocational / Special Courses where offered)",
+      "categories_present": [
+        "UR"
+      ]
+    },
+    {
+      "college": "University of Allahabad",
+      "program": "BCA (Institute of Professional Studies - CCET)",
+      "categories_present": [
+        "UR"
+      ]
+    },
+    {
+      "college": "University of Delhi (Central Campus / CSAS UG)",
+      "program": "B.Com (Hons) / B.Com Programme",
+      "categories_present": [
+        "UR"
+      ]
+    },
+    {
+      "college": "University of Lucknow",
+      "program": "BCA (Bachelor of Computer Applications)",
+      "categories_present": [
+        "UR"
+      ]
+    }
+  ],
+  "single_year_cutoffs_only": [
+    {
+      "college": "Banaras Hindu University (BHU)",
+      "program": "BCA / Computer Applications (Vocational / Special Courses where offered)",
+      "years": [
+        2025
+      ]
+    },
+    {
+      "college": "University of Allahabad",
+      "program": "BCA (Institute of Professional Studies - CCET)",
+      "years": [
+        2025
+      ]
+    },
+    {
+      "college": "University of Delhi (Central Campus / CSAS UG)",
+      "program": "B.Com (Hons) / B.Com Programme",
+      "years": [
+        2025
+      ]
+    },
+    {
+      "college": "University of Lucknow",
+      "program": "BCA (Bachelor of Computer Applications)",
+      "years": [
+        2025
+      ]
+    }
+  ],
+  "course_offering_counts": {
+    "BA": 44,
+    "BSC": 36,
+    "BVOC": 9,
+    "BCA": 19,
+    "BBA": 27,
+    "BTECH": 17,
+    "BCOM": 27,
+    "INTEGRATED": 16
+  }
+}

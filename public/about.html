@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us — CUET Compass</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main>
+    <section class="hero-compact text-center">
+      <div class="container">
+        <h1 class="fw-bold mb-1">About CUET Compass</h1>
+        <p class="mb-0 opacity-90">Building a transparent, student-first All-India CUET-UG college discovery platform</p>
+      </div>
+    </section>
+
+    <section class="container mt-4">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card cc-card p-4 mb-4">
+            <h4 class="fw-bold mb-2">Our Mission</h4>
+            <p class="small">
+              After receiving CUET-UG scores, lakhs of students across India spend weeks piecing together scattered PDFs, university prospectuses, fee schedules, and counselling portals. CUET Compass brings verified college information, transparent fee structures, course eligibility, and score-based guidance together in one structured platform.
+            </p>
+            <h4 class="fw-bold mt-3 mb-2">Strict Data Integrity Policy</h4>
+            <ul class="small mb-0">
+              <li class="mb-1"><strong>Zero Fabricated Numbers:</strong> We never invent cutoff marks, fee figures, or admission claims.</li>
+              <li class="mb-1"><strong>Official vs. Estimated Labeling:</strong> Every record distinguishes between verified official data, indicative reference estimates, and "Not Available" fields.</li>
+              <li class="mb-1"><strong>Source Traceability:</strong> Each college and data source carries its reference URL and last verification date.</li>
+              <li><strong>Community Corrections:</strong> Students and educators can submit verified corrections anytime via college profile pages or our Contact page.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card cc-card p-4">
+            <h5 class="fw-bold mb-2">Project Background</h5>
+            <p class="small text-muted mb-2">
+              Originally conceptualized as a BCA Mini Project at the Centre of Computer Education &amp; Training (IPS), University of Allahabad, CUET Compass has been rebuilt into a scalable full-stack All-India College Discovery &amp; Recommendation System.
+            </p>
+            <a href="/contact.html" class="btn btn-primary btn-sm">Contact or Submit Data</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module">
+    import { initLayout } from '/js/layout.js';
+    initLayout('about');
+  </script>
+</body>
+</html>

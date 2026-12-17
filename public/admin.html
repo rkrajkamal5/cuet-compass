@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console — CUET Compass</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main class="container mt-4">
+    <!-- Login View -->
+    <section id="adminLoginSection" class="row justify-content-center" style="display:none;">
+      <div class="col-md-5">
+        <div class="card cc-card p-4 mt-4">
+          <h3 class="fw-bold text-center mb-1">Admin Sign In</h3>
+          <p class="small text-muted text-center mb-4">Protected CUET Compass Management Console</p>
+          <form id="adminLoginForm">
+            <div class="mb-3">
+              <label for="adminEmail" class="form-label small fw-semibold">Admin Email</label>
+              <input type="email" id="adminEmail" class="form-control" required autocomplete="username">
+            </div>
+            <div class="mb-3">
+              <label for="adminPassword" class="form-label small fw-semibold">Password</label>
+              <input type="password" id="adminPassword" class="form-control" required autocomplete="current-password">
+            </div>
+            <div id="adminLoginError" class="alert alert-danger py-2 small d-none"></div>
+            <button type="submit" class="btn btn-primary w-100">Sign In</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard -->
+    <section id="adminDashboardSection" style="display:none;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h2 class="fw-bold mb-0">CUET Compass Admin Console</h2>
+          <p class="small text-muted mb-0" id="adminWelcomeLabel"></p>
+        </div>
+        <button type="button" id="adminLogoutBtn" class="btn btn-outline-danger btn-sm">Sign Out</button>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="row g-3 mb-4" id="adminKpiRow"></div>
+
+      <!-- Tabs -->
+      <ul class="nav nav-pills mb-3 gap-2" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabCollegesAdmin" type="button">Colleges</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAcademicsAdmin" type="button">Courses, Fees &amp; Cutoffs</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabImportAdmin" type="button">Bulk Import</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabSourcesAdmin" type="button">Data Sources &amp; Audit</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabCorrectionsAdmin" type="button">Corrections Queue</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- Colleges Management -->
+        <div class="tab-pane fade show active" id="tabCollegesAdmin">
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="card cc-card p-4">
+                <h5 class="fw-bold mb-3" id="collegeFormTitle">Add New College</h5>
+                <form id="collegeForm" class="row g-2 small">
+                  <input type="hidden" id="editCollegeId">
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">College / University Name *</label>
+                    <input type="text" id="colName" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">University Affiliation *</label>
+                    <input type="text" id="colAffil" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Institution Type *</label>
+                    <select id="colType" class="form-select form-select-sm" required>
+                      <option value="Central University">Central University</option>
+                      <option value="State University">State University</option>
+                      <option value="Deemed University">Deemed University</option>
+                      <option value="Private University">Private University</option>
+                      <option value="Government College">Government College</option>
+                      <option value="Autonomous College">Autonomous College</option>
+                      <option value="Affiliated College">Affiliated College</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Funding *</label>
+                    <select id="colGov" class="form-select form-select-sm">
+                      <option value="Government">Government</option>
+                      <option value="Private">Private</option>
+                      <option value="Public-Private">Public-Private</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">State / UT *</label>
+                    <select id="colStateId" class="form-select form-select-sm" required></select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">City *</label>
+                    <input type="text" id="colCity" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Official Website *</label>
+                    <input type="url" id="colWebsite" class="form-control form-control-sm" required placeholder="https://...">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Admission Portal</label>
+                    <input type="url" id="colPortal" class="form-control form-control-sm" placeholder="https://...">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Established Year</label>
+                    <input type="number" id="colEst" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Data Status</label>
+                    <select id="colStatus" class="form-select form-select-sm">
+                      <option value="official">Official</option>
+                      <option value="mixed">Mixed (Official + Ref)</option>
+                      <option value="estimated">Estimated</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Verified Date</label>
+                    <input type="date" id="colVerifiedAt" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Source URL *</label>
+                    <input type="url" id="colSourceUrl" class="form-control form-control-sm" required placeholder="https://...">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Campus Image URL or Upload</label>
+                    <div class="input-group input-group-sm">
+                      <input type="text" id="colImageUrl" class="form-control" placeholder="/images/colleges/default-campus.svg">
+                      <input type="file" id="colImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Short Introduction *</label>
+                    <textarea id="colIntro" rows="3" class="form-control form-control-sm" required></textarea>
+                  </div>
+                  <div class="col-12 d-flex gap-2 mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm px-3">Save College</button>
+                    <button type="button" id="resetCollegeFormBtn" class="btn btn-outline-secondary btn-sm">Clear</button>
+                  </div>
+                </form>
+                <div id="collegeFormMsg" class="alert d-none mt-2 mb-0 py-2 small"></div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="card cc-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h5 class="fw-bold mb-0">Registered Institutions</h5>
+                  <input type="text" id="adminCollegeSearch" class="form-control form-control-sm w-50" placeholder="Filter list...">
+                </div>
+                <div class="table-responsive" style="max-height:580px;overflow:auto;">
+                  <table class="table table-sm table-hover small align-middle">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Type</th>
+                        <th>Verified</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminCollegesTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Courses, Fees & Cutoffs -->
+        <div class="tab-pane fade" id="tabAcademicsAdmin">
+          <div class="row g-4">
+            <div class="col-lg-4">
+              <div class="card cc-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">1. Add New Course Stream</h5>
+                <form id="addCourseForm" class="row g-2 small">
+                  <div class="col-md-4"><input type="text" id="ncCode" class="form-control form-control-sm" placeholder="Code (e.g. LLB)" required></div>
+                  <div class="col-md-8"><input type="text" id="ncShort" class="form-control form-control-sm" placeholder="Short Name (e.g. B.A. LL.B)" required></div>
+                  <div class="col-12"><input type="text" id="ncName" class="form-control form-control-sm" placeholder="Full Course Name" required></div>
+                  <div class="col-md-6"><input type="text" id="ncStream" class="form-control form-control-sm" placeholder="Stream (e.g. Law)" required></div>
+                  <div class="col-md-3"><input type="number" step="0.5" id="ncYears" class="form-control form-control-sm" value="3" placeholder="Yrs"></div>
+                  <div class="col-md-3"><input type="number" id="ncSems" class="form-control form-control-sm" value="6" placeholder="Sems"></div>
+                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Add Course Stream</button></div>
+                </form>
+                <div id="ncMsg" class="alert d-none mt-2 mb-0 py-1 small"></div>
+              </div>
+
+              <div class="card cc-card p-4">
+                <h5 class="fw-bold mb-3">2. Attach Course to College</h5>
+                <form id="attachOfferingForm" class="row g-2 small">
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">College *</label>
+                    <select id="offCollegeId" class="form-select form-select-sm" required></select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Course *</label>
+                    <select id="offCourseId" class="form-select form-select-sm" required></select>
+                  </div>
+                  <div class="col-12">
+                    <input type="text" id="offTitle" class="form-control form-control-sm" placeholder="Program Title (e.g. B.Com Hons)" required>
+                  </div>
+                  <div class="col-md-6"><input type="number" id="offFeeMin" class="form-control form-control-sm" placeholder="Min Annual Fee ₹"></div>
+                  <div class="col-md-6"><input type="number" id="offFeeMax" class="form-control form-control-sm" placeholder="Max Annual Fee ₹"></div>
+                  <div class="col-12"><input type="text" id="offSubjects" class="form-control form-control-sm" placeholder="Required CUET Subjects"></div>
+                  <div class="col-12"><input type="url" id="offSource" class="form-control form-control-sm" placeholder="Official Source URL *" required></div>
+                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Attach Program</button></div>
+                </form>
+                <div id="offMsg" class="alert d-none mt-2 mb-0 py-1 small"></div>
+              </div>
+            </div>
+
+            <div class="col-lg-8">
+              <div class="card cc-card p-4 mb-4">
+                <h5 class="fw-bold mb-2">3. Select College Program to Update Fees / Cutoffs</h5>
+                <div class="row g-2 small mb-3">
+                  <div class="col-md-6">
+                    <select id="targetCollegeSelect" class="form-select form-select-sm"></select>
+                  </div>
+                  <div class="col-md-6">
+                    <select id="targetOfferingSelect" class="form-select form-select-sm">
+                      <option value="">Select a college first...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <h6 class="fw-bold">Add Cutoff Record</h6>
+                    <form id="addCutoffForm" class="row g-2 small">
+                      <div class="col-4"><input type="number" id="ctYear" class="form-control form-control-sm" value="2025" required></div>
+                      <div class="col-4">
+                        <select id="ctCategory" class="form-select form-select-sm">
+                          <option value="UR">UR</option>
+                          <option value="OBC-NCL">OBC-NCL</option>
+                          <option value="EWS">EWS</option>
+                          <option value="SC">SC</option>
+                          <option value="ST">ST</option>
+                          <option value="All">All</option>
+                        </select>
+                      </div>
+                      <div class="col-4"><input type="number" step="0.01" id="ctScore" class="form-control form-control-sm" placeholder="Score *" required></div>
+                      <div class="col-6"><input type="text" id="ctRound" class="form-control form-control-sm" value="Round 1" placeholder="Round"></div>
+                      <div class="col-6">
+                        <select id="ctStatus" class="form-select form-select-sm">
+                          <option value="official">Official</option>
+                          <option value="estimated">Estimated</option>
+                        </select>
+                      </div>
+                      <div class="col-12"><input type="url" id="ctSource" class="form-control form-control-sm" placeholder="Official Source URL *" required></div>
+                      <div class="col-12"><button type="submit" class="btn btn-success btn-sm">Save Cutoff</button></div>
+                    </form>
+                    <div id="ctMsg" class="alert d-none mt-2 mb-0 py-1 small"></div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <h6 class="fw-bold">Add Semester-Wise Fee Structure</h6>
+                    <form id="addFeeForm" class="row g-2 small">
+                      <div class="col-12"><input type="text" id="feeCat" class="form-control form-control-sm" value="General / All Categories" required></div>
+                      <div class="col-4"><input type="number" id="feeS1" class="form-control form-control-sm" placeholder="Sem 1 ₹"></div>
+                      <div class="col-4"><input type="number" id="feeS2" class="form-control form-control-sm" placeholder="Sem 2 ₹"></div>
+                      <div class="col-4"><input type="number" id="feeS3" class="form-control form-control-sm" placeholder="Sem 3 ₹"></div>
+                      <div class="col-4"><input type="number" id="feeS4" class="form-control form-control-sm" placeholder="Sem 4 ₹"></div>
+                      <div class="col-4"><input type="number" id="feeS5" class="form-control form-control-sm" placeholder="Sem 5 ₹"></div>
+                      <div class="col-4"><input type="number" id="feeS6" class="form-control form-control-sm" placeholder="Sem 6 ₹"></div>
+                      <div class="col-6"><input type="number" id="feeAdm" class="form-control form-control-sm" placeholder="Admission ₹"></div>
+                      <div class="col-6"><input type="number" id="feeHostel" class="form-control form-control-sm" placeholder="Hostel/Yr ₹"></div>
+                      <div class="col-12"><input type="url" id="feeSource" class="form-control form-control-sm" placeholder="Official Fee Source URL"></div>
+                      <div class="col-12"><button type="submit" class="btn btn-success btn-sm">Save Fee Structure</button></div>
+                    </form>
+                    <div id="feeMsg" class="alert d-none mt-2 mb-0 py-1 small"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Import -->
+        <div class="tab-pane fade" id="tabImportAdmin">
+          <div class="card cc-card p-4">
+            <h5 class="fw-bold mb-2">Bulk Import Colleges, Courses &amp; Cutoffs (CSV or JSON)</h5>
+            <p class="small text-muted">Paste CSV (with headers like <code>name,state,city,institution_type,official_website,course_code,program_title,annual_fee_min,cutoff_year,cutoff_score,source_url</code>) or JSON array.</p>
+            <form id="importForm" class="row g-3 small">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Format</label>
+                <select id="impFormat" class="form-select form-select-sm">
+                  <option value="csv">CSV</option>
+                  <option value="json">JSON</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Mode</label>
+                <select id="impMode" class="form-select form-select-sm">
+                  <option value="upsert">Upsert (Insert or Update)</option>
+                  <option value="insert_only">Insert Only</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <textarea id="impData" rows="8" class="form-control form-control-sm font-monospace" placeholder="name,state,city,institution_type,official_website,source_url&#10;Example College,Delhi,New Delhi,Government College,https://example.ac.in,https://cuet.nta.nic.in"></textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-sm">Run Import</button>
+              </div>
+            </form>
+            <div id="impResult" class="alert d-none mt-3 mb-0 small"></div>
+          </div>
+        </div>
+
+        <!-- Data Sources & Verification Audit -->
+        <div class="tab-pane fade" id="tabSourcesAdmin">
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="card cc-card p-4">
+                <h5 class="fw-bold mb-3">Add Official Data Source</h5>
+                <form id="addSourceForm" class="row g-2 small">
+                  <div class="col-12"><input type="text" id="srcName" class="form-control form-control-sm" placeholder="Source Name *" required></div>
+                  <div class="col-12">
+                    <select id="srcCat" class="form-select form-select-sm">
+                      <option value="NTA">NTA</option>
+                      <option value="UGC">UGC</option>
+                      <option value="AISHE">AISHE</option>
+                      <option value="AICTE">AICTE</option>
+                      <option value="University Portal">University Portal</option>
+                      <option value="Prospectus">Official Prospectus</option>
+                    </select>
+                  </div>
+                  <div class="col-12"><input type="url" id="srcUrl" class="form-control form-control-sm" placeholder="https://... *" required></div>
+                  <div class="col-12"><textarea id="srcDesc" rows="2" class="form-control form-control-sm" placeholder="Description"></textarea></div>
+                  <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Add Source</button></div>
+                </form>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="card cc-card p-4 mb-4">
+                <h5 class="fw-bold mb-2">Registered Data Sources</h5>
+                <div id="adminSourcesList" class="small"></div>
+              </div>
+              <div class="card cc-card p-4">
+                <h5 class="fw-bold mb-2">Oldest Verification Dates Audit</h5>
+                <div id="adminVerificationList" class="small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Corrections Queue -->
+        <div class="tab-pane fade" id="tabCorrectionsAdmin">
+          <div class="card cc-card p-4">
+            <h5 class="fw-bold mb-3">User-Submitted Corrections &amp; Inquiries</h5>
+            <div id="adminCorrectionsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

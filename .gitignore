@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
+database/data/*.sqlite*
+
+# Uploaded user/admin media (keep directory structure)
+public/uploads/colleges/*
+!public/uploads/colleges/.gitkeep
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Backup of original mini project (keep locally, do not deploy)
+_backup_original_cuet_compass/

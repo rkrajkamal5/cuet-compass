@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Colleges — CUET Compass</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app-navbar"></div>
+
+  <main>
+    <section class="hero-compact text-center">
+      <div class="container">
+        <h1 class="fw-bold mb-1">Explore All-India Colleges</h1>
+        <p class="mb-0 opacity-90">Filter Central, State, Deemed, Private, Government &amp; Autonomous institutions across India</p>
+      </div>
+    </section>
+
+    <section class="container mt-4">
+      <div class="card cc-card p-4 mb-4">
+        <form id="exploreFilterForm" class="row g-3">
+          <div class="col-md-4">
+            <label for="fQuery" class="form-label small fw-semibold">Search Name / University</label>
+            <input type="text" id="fQuery" class="form-control" placeholder="e.g. Delhi University, BHU, Allahabad...">
+          </div>
+          <div class="col-md-4">
+            <label for="fCourse" class="form-label small fw-semibold">Course</label>
+            <select id="fCourse" class="form-select">
+              <option value="">All Courses</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="fState" class="form-label small fw-semibold">State / Union Territory</label>
+            <select id="fState" class="form-select">
+              <option value="">All States &amp; UTs</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="fCity" class="form-label small fw-semibold">City</label>
+            <input type="text" id="fCity" class="form-control" placeholder="e.g. Prayagraj, New Delhi">
+          </div>
+          <div class="col-md-3">
+            <label for="fType" class="form-label small fw-semibold">Institution Type</label>
+            <select id="fType" class="form-select">
+              <option value="">All Institution Types</option>
+              <option value="Central University">Central University</option>
+              <option value="State University">State University</option>
+              <option value="Deemed University">Deemed University</option>
+              <option value="Private University">Private University</option>
+              <option value="Government College">Government College</option>
+              <option value="Autonomous College">Autonomous College</option>
+              <option value="Affiliated College">Affiliated College</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="fGov" class="form-label small fw-semibold">Funding</label>
+            <select id="fGov" class="form-select">
+              <option value="">All</option>
+              <option value="Government">Government</option>
+              <option value="Private">Private</option>
+              <option value="Public-Private">Public-Private</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="fMaxFee" class="form-label small fw-semibold">Max Annual Fee (₹)</label>
+            <input type="number" min="0" step="1000" id="fMaxFee" class="form-control" placeholder="e.g. 50000">
+          </div>
+          <div class="col-md-2">
+            <label for="fScore" class="form-label small fw-semibold">Min CUET Score</label>
+            <input type="number" min="0" max="1200" id="fScore" class="form-control" placeholder="e.g. 600">
+          </div>
+          <div class="col-md-3">
+            <label for="fAvail" class="form-label small fw-semibold">Admission Mode</label>
+            <select id="fAvail" class="form-select">
+              <option value="">Any Mode</option>
+              <option value="CUET-UG Counselling">CUET-UG Counselling</option>
+              <option value="CUET-UG + University Test">CUET-UG + University Test</option>
+              <option value="Check Official Portal">Check Official Portal</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="fSort" class="form-label small fw-semibold">Sort By</label>
+            <select id="fSort" class="form-select">
+              <option value="name_asc">College Name (A–Z)</option>
+              <option value="fees_asc">Lowest Annual Fees</option>
+              <option value="cutoff_desc">Highest Cutoff</option>
+              <option value="cutoff_asc">Lowest Cutoff</option>
+              <option value="type_asc">University / Institution Type</option>
+            </select>
+          </div>
+          <div class="col-md-6 d-flex align-items-end justify-content-md-end gap-2">
+            <button type="button" id="resetFiltersBtn" class="btn btn-outline-secondary">Reset Filters</button>
+            <button type="submit" class="btn btn-primary px-4">Apply Filters</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-muted small fw-semibold" id="exploreCountLabel">Loading colleges...</span>
+        <span class="text-muted small">Click "Compare" on up to 4 colleges to compare side by side.</span>
+      </div>
+
+      <div class="row" id="exploreGrid"></div>
+      <nav aria-label="College pagination" class="mt-4 d-flex justify-content-center" id="explorePagination"></nav>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/js/colleges.js"></script>
+</body>
+</html>

@@ -148,12 +148,12 @@ export async function searchColleges(filters = {}) {
     : '';
 
   const sortMap = {
-    name_asc: 'c.name ASC',
-    name_desc: 'c.name DESC',
-    fees_asc: 'CASE WHEN min_annual_fee IS NULL THEN 1 ELSE 0 END, min_annual_fee ASC, c.name ASC',
-    cutoff_desc: 'CASE WHEN max_cutoff IS NULL THEN 1 ELSE 0 END, max_cutoff DESC, c.name ASC',
-    cutoff_asc: 'CASE WHEN min_cutoff IS NULL THEN 1 ELSE 0 END, min_cutoff ASC, c.name ASC',
-    type_asc: 'c.institution_type ASC, c.name ASC'
+    name_asc: 'name ASC',
+    name_desc: 'name DESC',
+    fees_asc: 'CASE WHEN min_annual_fee IS NULL THEN 1 ELSE 0 END, min_annual_fee ASC, name ASC',
+    cutoff_desc: 'CASE WHEN max_cutoff IS NULL THEN 1 ELSE 0 END, max_cutoff DESC, name ASC',
+    cutoff_asc: 'CASE WHEN min_cutoff IS NULL THEN 1 ELSE 0 END, min_cutoff ASC, name ASC',
+    type_asc: 'institution_type ASC, name ASC'
   };
 
   const orderBy = sortMap[filters.sort] || sortMap.name_asc;
@@ -199,7 +199,10 @@ export async function searchColleges(filters = {}) {
   `;
 
   const countRow = await queryOne(`SELECT COUNT(*) AS total FROM colleges c JOIN states_uts s ON s.id = c.state_id ${whereClause}`, params);
-  const rows = await queryAll(`${baseSelect} ORDER BY ${orderBy} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+  const rows = await queryAll(
+    `SELECT * FROM (${baseSelect}) AS college_results ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
 
   const collegeIds = rows.map((r) => r.id);
   let coursesByCollege = new Map();
